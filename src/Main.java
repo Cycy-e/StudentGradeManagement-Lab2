@@ -4,6 +4,7 @@ import java.util.Map;
 import java.util.Scanner;
 
 import Exceptions.InvalidGradeException;
+import Exceptions.ReportExportException;
 import Exceptions.StudentNotFoundException;
 
 public class Main {
@@ -32,8 +33,9 @@ public class Main {
                 case 5 -> searchStudents();
                 case 6 -> calculateGpa();
                 case 7 -> viewClassStatistics();
-                case 8 -> running = false;
-                default -> System.out.println("Invalid choice. Please select 1-8.");
+                case 8 -> exportGradeReport();
+                case 9 -> running = false;
+                default -> System.out.println("Invalid choice. Please select 1-9.");
             }
         }
         System.out.println("\nThank you for using Student Grade Management System!");
@@ -51,9 +53,9 @@ public class Main {
         System.out.println("5. Search Students");
         System.out.println("6. Calculate Student GPA");
         System.out.println("7. View Class Statistics");
-        System.out.println("8. Exit\n");
+        System.out.println("8. Export Grade Report");
+        System.out.println("9. Exit\n");
     }
-
 
     private static void addStudent() {
         System.out.println("\nADD STUDENT");
@@ -85,6 +87,7 @@ public class Main {
         System.out.println("  Passing Grade: " + (int) student.getPassingGrade() + "%");
         System.out.println("  Status: " + student.getStatus());
     }
+
 
 
     private static void viewStudents() {
@@ -367,6 +370,7 @@ public class Main {
                 : String.format("  Below class average (%.2f GPA)", classAvgGpa));
     }
 
+
     private static void viewClassStatistics() {
         System.out.println("\nCLASS STATISTICS");
         System.out.println("-".repeat(45));
@@ -441,6 +445,61 @@ public class Main {
             bar.append(i < filled ? '█' : '░');
         }
         return bar.toString();
+    }
+
+
+    private static void exportGradeReport() {
+        System.out.println("\nEXPORT GRADE REPORT");
+        System.out.println("-".repeat(45));
+
+        Student student = findStudentOrRetry();
+        if (student == null) {
+            return;
+        }
+        String studentId = student.getStudentId();
+        int gradeCount = gradeManager.getGradesForStudent(studentId).size();
+
+        System.out.println("\nStudent: " + studentId + " - " + student.getName());
+        System.out.println("Type: " + student.getStudentType() + " Student");
+        System.out.println("Total Grades: " + gradeCount);
+
+        System.out.println("\nExport options:");
+        System.out.println("1. Summary Report (overview only)");
+        System.out.println("2. Detailed Report (all grades)");
+        System.out.println("3. Both");
+        int option = readInt("Select option (1-3): ");
+        if (option < 1 || option > 3) {
+            System.out.println("✗ Invalid option.");
+            return;
+        }
+
+        System.out.print("\nEnter filename (without extension): ");
+        String filename = scanner.nextLine();
+
+        try {
+            if (option == 1) {
+                exportOneReport(ReportGenerator.generateSummaryReport(student, gradeManager), filename + ".txt");
+            } else if (option == 2) {
+                exportOneReport(ReportGenerator.generateDetailedReport(student, gradeManager), filename + ".txt");
+            } else {
+                exportOneReport(ReportGenerator.generateSummaryReport(student, gradeManager), filename + "_summary.txt");
+                exportOneReport(ReportGenerator.generateDetailedReport(student, gradeManager), filename + "_detailed.txt");
+            }
+        } catch (ReportExportException e) {
+            System.out.println("\n✗ ERROR: ReportExportException");
+            System.out.println("  " + e.getMessage());
+        }
+    }
+
+    private static void exportOneReport(String content, String fileName) throws ReportExportException {
+        FileExporter exporter = new FileExporter(content);
+        String fullPath = exporter.exportTo(fileName);
+        double sizeKb = content.getBytes(java.nio.charset.StandardCharsets.UTF_8).length / 1024.0;
+
+        System.out.println("\n✓ Report exported successfully!");
+        System.out.println("  File: " + fileName);
+        System.out.println("  Location: " + fullPath);
+        System.out.printf("  Size: %.1f KB%n", sizeKb);
     }
 
 
