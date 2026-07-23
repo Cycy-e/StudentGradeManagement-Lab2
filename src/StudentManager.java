@@ -1,9 +1,12 @@
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 
 import Exceptions.StudentNotFoundException;
+import Interfaces.Searchable;
 
 
-public class StudentManager {
+public class StudentManager implements Searchable<Student> {
 
     private Student[] students;
     private int studentCount;
@@ -29,6 +32,19 @@ public class StudentManager {
         }
         throw new StudentNotFoundException(studentId);
     }
+
+    @Override
+    public List<Student> search(String query) {
+        List<Student> matches = new ArrayList<>();
+        String needle = query.toLowerCase();
+        for (int i = 0; i < studentCount; i++) {
+            if (students[i].getName().toLowerCase().contains(needle)) {
+                matches.add(students[i]);
+            }
+        }
+        return matches;
+    }
+
 
     public String listStudentIds() {
         StringBuilder sb = new StringBuilder();
