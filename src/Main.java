@@ -1,5 +1,6 @@
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Scanner;
 
 import Exceptions.InvalidGradeException;
@@ -30,8 +31,9 @@ public class Main {
                 case 4 -> viewGradeReport();
                 case 5 -> searchStudents();
                 case 6 -> calculateGpa();
-                case 7 -> running = false;
-                default -> System.out.println("Invalid choice. Please select 1-7.");
+                case 7 -> viewClassStatistics();
+                case 8 -> running = false;
+                default -> System.out.println("Invalid choice. Please select 1-8.");
             }
         }
         System.out.println("\nThank you for using Student Grade Management System!");
@@ -48,7 +50,8 @@ public class Main {
         System.out.println("4. View Grade Report");
         System.out.println("5. Search Students");
         System.out.println("6. Calculate Student GPA");
-        System.out.println("7. Exit\n");
+        System.out.println("7. View Class Statistics");
+        System.out.println("8. Exit\n");
     }
 
 
@@ -88,6 +91,7 @@ public class Main {
         System.out.println();
         studentManager.viewAllStudents(gradeManager);
     }
+
 
     private static Student findStudentOrRetry() {
         while (true) {
@@ -361,6 +365,82 @@ public class Main {
         System.out.println(cumulativeGpa >= classAvgGpa
                 ? String.format("✓ Above class average (%.2f GPA)", classAvgGpa)
                 : String.format("  Below class average (%.2f GPA)", classAvgGpa));
+    }
+
+    private static void viewClassStatistics() {
+        System.out.println("\nCLASS STATISTICS");
+        System.out.println("-".repeat(45));
+
+        List<Grade> allGrades = gradeManager.getAllGrades();
+        System.out.println("Total Students: " + studentManager.getStudentCount());
+        System.out.println("Total Grades Recorded: " + allGrades.size());
+
+        if (allGrades.isEmpty()) {
+            System.out.println("\nNo grades recorded yet -- nothing to analyze.");
+            return;
+        }
+
+        StatisticsCalculator stats = new StatisticsCalculator(studentManager, gradeManager);
+
+        System.out.println("\nGRADE DISTRIBUTION");
+        System.out.println("-".repeat(45));
+        Map<String, Integer> distribution = stats.getGradeDistribution();
+        String[] bands = {"A", "B", "C", "D", "F"};
+        String[] rangeLabels = {"90-100%", "80-89% ", "70-79% ", "60-69% ", "0-59%  "};
+        for (int i = 0; i < bands.length; i++) {
+            int count = distribution.get(bands[i]);
+            double pct = (double) count / allGrades.size() * 100;
+            System.out.printf("%s (%s): %s %4.1f%% (%d grades)%n",
+                    rangeLabels[i], bands[i], buildBar(pct), pct, count);
+        }
+
+        System.out.println("\nSTATISTICAL ANALYSIS");
+        System.out.println("-".repeat(45));
+        System.out.printf("Mean (Average):      %.1f%%%n", stats.calculateMean());
+        System.out.printf("Median:              %.1f%%%n", stats.calculateMedian());
+        System.out.printf("Mode:                %.1f%%%n", stats.calculateMode());
+        System.out.printf("Standard Deviation:  %.1f%%%n", stats.calculateStandardDeviation());
+
+        Grade highest = stats.getHighestGrade();
+        Grade lowest = stats.getLowestGrade();
+        System.out.printf("Range:               %.1f%% (%.0f%% - %.0f%%)%n",
+                stats.getRange(), lowest.getGrade(), highest.getGrade());
+
+        System.out.println();
+        System.out.printf("Highest Grade:  %.0f%% (%s - %s)%n",
+                highest.getGrade(), highest.getStudentId(), highest.getSubject().getSubjectName());
+        System.out.printf("Lowest Grade:    %.0f%% (%s - %s)%n",
+                lowest.getGrade(), lowest.getStudentId(), lowest.getSubject().getSubjectName());
+
+        System.out.println("\nSUBJECT PERFORMANCE");
+        System.out.println("-".repeat(45));
+        System.out.printf("Core Subjects:     %.1f%% average%n", stats.getAverageByType("Core"));
+        for (Map.Entry<String, Double> e : stats.getSubjectAveragesByType("Core").entrySet()) {
+            System.out.printf("  %-16s %.1f%%%n", e.getKey() + ":", e.getValue());
+        }
+        System.out.printf("%nElective Subjects: %.1f%% average%n", stats.getAverageByType("Elective"));
+        for (Map.Entry<String, Double> e : stats.getSubjectAveragesByType("Elective").entrySet()) {
+            System.out.printf("  %-16s %.1f%%%n", e.getKey() + ":", e.getValue());
+        }
+
+        System.out.println("\nSTUDENT TYPE COMPARISON");
+        System.out.println("-".repeat(45));
+        System.out.printf("Regular Students:  %.1f%% average (%d students)%n",
+                stats.getAverageByStudentType("Regular"), stats.countByStudentType("Regular"));
+        System.out.printf("Honors Students:   %.1f%% average (%d students)%n",
+                stats.getAverageByStudentType("Honors"), stats.countByStudentType("Honors"));
+    }
+
+
+    private static String buildBar(double percentage) {
+        int totalBlocks = 20;
+        int filled = (int) Math.round(percentage / 100.0 * totalBlocks);
+        filled = Math.min(filled, totalBlocks);
+        StringBuilder bar = new StringBuilder();
+        for (int i = 0; i < totalBlocks; i++) {
+            bar.append(i < filled ? '█' : '░');
+        }
+        return bar.toString();
     }
 
 
