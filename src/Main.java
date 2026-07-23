@@ -1,4 +1,10 @@
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.Scanner;
@@ -30,12 +36,13 @@ public class Main {
                 case 2 -> viewStudents();
                 case 3 -> recordGrade();
                 case 4 -> viewGradeReport();
-                case 5 -> searchStudents();
+                case 5 -> exportGradeReport();
                 case 6 -> calculateGpa();
-                case 7 -> viewClassStatistics();
-                case 8 -> exportGradeReport();
-                case 9 -> running = false;
-                default -> System.out.println("Invalid choice. Please select 1-9.");
+                case 7 -> bulkImportGrades();
+                case 8 -> viewClassStatistics();
+                case 9 -> searchStudents();
+                case 10 -> running = false;
+                default -> System.out.println("Invalid choice. Please select 1-10.");
             }
         }
         System.out.println("\nThank you for using Student Grade Management System!");
@@ -50,12 +57,14 @@ public class Main {
         System.out.println("2. View Students");
         System.out.println("3. Record Grade");
         System.out.println("4. View Grade Report");
-        System.out.println("5. Search Students");
+        System.out.println("5. Export Grade Report");
         System.out.println("6. Calculate Student GPA");
-        System.out.println("7. View Class Statistics");
-        System.out.println("8. Export Grade Report");
-        System.out.println("9. Exit\n");
+        System.out.println("7. Bulk Import Grades");
+        System.out.println("8. View Class Statistics");
+        System.out.println("9. Search Students");
+        System.out.println("10. Exit\n");
     }
+
 
     private static void addStudent() {
         System.out.println("\nADD STUDENT");
@@ -87,7 +96,6 @@ public class Main {
         System.out.println("  Passing Grade: " + (int) student.getPassingGrade() + "%");
         System.out.println("  Status: " + student.getStatus());
     }
-
 
 
     private static void viewStudents() {
@@ -503,6 +511,65 @@ public class Main {
     }
 
 
+    private static void bulkImportGrades() {
+        System.out.println("\nBULK IMPORT GRADES");
+        System.out.println("-".repeat(45));
+        System.out.println("\nPlace your CSV file in: ./imports/");
+        System.out.println("\nCSV Format Required:");
+        System.out.println("StudentID,SubjectName,SubjectType,Grade");
+        System.out.println("Example: STU001,Mathematics,Core,85");
+
+        System.out.print("\nEnter filename (without extension): ");
+        String filename = scanner.nextLine();
+        Path importPath = Paths.get("imports", filename + ".csv");
+
+        List<String> lines;
+        try {
+            lines = Files.readAllLines(importPath);
+        } catch (IOException e) {
+            System.out.println("\n✗ ERROR: Could not read file '" + importPath + "'");
+            System.out.println("  " + e.getMessage());
+            return;
+        }
+
+        // Skip a header row if the file has one.
+        if (!lines.isEmpty() && lines.get(0).trim().equalsIgnoreCase("StudentID,SubjectName,SubjectType,Grade")) {
+            lines = lines.subList(1, lines.size());
+        }
+
+        System.out.println("\nValidating file... ✓");
+        System.out.println("Processing grades...");
+
+        BulkImportService service = new BulkImportService(new CsvParser(), studentManager, gradeManager);
+        BulkImportService.ImportResult result = service.importFrom(lines);
+
+        System.out.println("\nIMPORT SUMMARY");
+        System.out.println("-".repeat(45));
+        System.out.println("Total Rows: " + lines.size());
+        System.out.println("Successfully Imported: " + result.successCount());
+        System.out.println("Failed: " + result.failures().size());
+
+        if (!result.failures().isEmpty()) {
+            System.out.println("\nFailed Records:");
+            for (String failure : result.failures()) {
+                System.out.println("  " + failure);
+            }
+        }
+
+        String logFileName = "import_log_" + new SimpleDateFormat("yyyyMMdd").format(new Date()) + ".txt";
+        try {
+            FileExporter logExporter = new FileExporter(String.join("\n", result.logLines()));
+            logExporter.exportTo(logFileName);
+            System.out.println("\n✓ Import completed!");
+            System.out.println("  " + result.successCount() + " grades added to system");
+            System.out.println("  See " + logFileName + " for details");
+        } catch (ReportExportException e) {
+            System.out.println("\n⚠ Import completed, but the log file could not be written:");
+            System.out.println("  " + e.getMessage());
+        }
+    }
+
+
     private static int readInt(String prompt) {
         while (true) {
             System.out.print(prompt);
@@ -532,6 +599,7 @@ public class Main {
         try {
             seedDataUnchecked();
         } catch (InvalidGradeException e) {
+
 
             throw new IllegalStateException("Seed data contains an invalid grade", e);
         }
