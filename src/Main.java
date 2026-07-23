@@ -29,8 +29,9 @@ public class Main {
                 case 3 -> recordGrade();
                 case 4 -> viewGradeReport();
                 case 5 -> searchStudents();
-                case 6 -> running = false;
-                default -> System.out.println("Invalid choice. Please select 1-6.");
+                case 6 -> calculateGpa();
+                case 7 -> running = false;
+                default -> System.out.println("Invalid choice. Please select 1-7.");
             }
         }
         System.out.println("\nThank you for using Student Grade Management System!");
@@ -46,7 +47,8 @@ public class Main {
         System.out.println("3. Record Grade");
         System.out.println("4. View Grade Report");
         System.out.println("5. Search Students");
-        System.out.println("6. Exit\n");
+        System.out.println("6. Calculate Student GPA");
+        System.out.println("7. Exit\n");
     }
 
 
@@ -81,11 +83,11 @@ public class Main {
         System.out.println("  Status: " + student.getStatus());
     }
 
+
     private static void viewStudents() {
         System.out.println();
         studentManager.viewAllStudents(gradeManager);
     }
-
 
     private static Student findStudentOrRetry() {
         while (true) {
@@ -301,6 +303,64 @@ public class Main {
                     s.getStudentId(), s.getName(), s.getStudentType(), avg);
         }
         System.out.println("-".repeat(47));
+    }
+
+
+    private static void calculateGpa() {
+        System.out.println("\nCALCULATE STUDENT GPA");
+        System.out.println("-".repeat(45));
+
+        Student student = findStudentOrRetry();
+        if (student == null) {
+            return;
+        }
+        String studentId = student.getStudentId();
+        List<Grade> grades = gradeManager.getGradesForStudent(studentId);
+
+        System.out.println("\nStudent: " + studentId + " - " + student.getName());
+        System.out.println("Type: " + student.getStudentType() + " Student");
+        System.out.printf("Overall Average: %.1f%%%n", gradeManager.calculateOverallAverage(studentId));
+
+        if (grades.isEmpty()) {
+            System.out.println("\nNo grades recorded for this student -- cannot calculate GPA.");
+            return;
+        }
+
+        System.out.println("\nGPA CALCULATION (4.0 Scale)");
+        System.out.println("-".repeat(51));
+        System.out.println("Subject             | Grade  | GPA Points");
+        System.out.println("-".repeat(51));
+        for (Grade g : grades) {
+            double points = GPACalculator.percentageToGpaPoints(g.getGrade());
+            String letter = GPACalculator.percentageToLetterGrade(g.getGrade());
+            System.out.printf("%-21s| %-7.0f| %.1f (%s)%n",
+                    g.getSubject().getSubjectName(), g.getGrade(), points, letter);
+        }
+        System.out.println("-".repeat(51));
+
+        GPACalculator calculator = new GPACalculator(studentId, gradeManager);
+        double cumulativeGpa = calculator.calculate();
+        double classAvgGpa = GPACalculator.calculateClassAverageGpa(studentManager, gradeManager);
+        int rank = GPACalculator.calculateClassRank(studentId, studentManager, gradeManager);
+
+        System.out.printf("%nCumulative GPA: %.2f / 4.0%n", cumulativeGpa);
+        System.out.println("Letter Grade: " + GPACalculator.gpaToLetterGrade(cumulativeGpa));
+        System.out.println("Class Rank: " + rank + " of " + studentManager.getStudentCount());
+
+        System.out.println("\nPerformance Analysis:");
+        System.out.println(cumulativeGpa >= 3.5
+                ? "✓ Excellent performance (3.5+ GPA)"
+                : "  Performance below the 3.5 excellence threshold");
+
+        if (student instanceof HonorsStudent honorsStudent) {
+            System.out.println(honorsStudent.isHonorsEligible()
+                    ? "✓ Honors eligibility maintained"
+                    : "✗ Honors eligibility not currently met");
+        }
+
+        System.out.println(cumulativeGpa >= classAvgGpa
+                ? String.format("✓ Above class average (%.2f GPA)", classAvgGpa)
+                : String.format("  Below class average (%.2f GPA)", classAvgGpa));
     }
 
 
