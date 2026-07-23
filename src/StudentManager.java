@@ -33,12 +33,37 @@ public class StudentManager implements Searchable<Student> {
         throw new StudentNotFoundException(studentId);
     }
 
+
     @Override
     public List<Student> search(String query) {
         List<Student> matches = new ArrayList<>();
         String needle = query.toLowerCase();
         for (int i = 0; i < studentCount; i++) {
             if (students[i].getName().toLowerCase().contains(needle)) {
+                matches.add(students[i]);
+            }
+        }
+        return matches;
+    }
+
+
+    public List<Student> searchByGradeRange(double min, double max, GradeManager gradeManager) {
+        List<Student> matches = new ArrayList<>();
+        for (int i = 0; i < studentCount; i++) {
+            double avg = students[i].calculateAverageGrade(
+                    gradeManager.getGradesForStudent(students[i].getStudentId()));
+            if (avg >= min && avg <= max) {
+                matches.add(students[i]);
+            }
+        }
+        return matches;
+    }
+
+
+    public List<Student> searchByType(String type) {
+        List<Student> matches = new ArrayList<>();
+        for (int i = 0; i < studentCount; i++) {
+            if (students[i].getStudentType().equalsIgnoreCase(type)) {
                 matches.add(students[i]);
             }
         }
