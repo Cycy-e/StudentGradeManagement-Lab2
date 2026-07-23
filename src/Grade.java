@@ -1,6 +1,8 @@
 import java.text.SimpleDateFormat;
 import java.util.Date;
 
+import Exceptions.InvalidGradeException;
+
 
 public class Grade implements Gradable {
 
@@ -12,17 +14,17 @@ public class Grade implements Gradable {
     private double grade;
     private final String date;
 
-    public Grade(String studentId, Subject subject, double grade) {
+
+    public Grade(String studentId, Subject subject, double grade) throws InvalidGradeException {
+        if (!validateGrade(grade)) {
+            throw new InvalidGradeException(grade);
+        }
         gradeCounter++;
         this.gradeId = String.format("GRD%03d", gradeCounter);
         this.studentId = studentId;
         this.subject = subject;
+        this.grade = grade;
         this.date = new SimpleDateFormat("dd-MM-yyyy").format(new Date());
-
-        if (!recordGrade(grade)) {
-            throw new IllegalArgumentException(
-                    "Grade must be between 0 and 100. Received: " + grade);
-        }
     }
 
     @Override

@@ -1,5 +1,8 @@
 import java.util.Scanner;
 
+import Exceptions.InvalidGradeException;
+import Exceptions.StudentNotFoundException;
+
 public class Main {
 
     private static final String[] CORE_NAMES = {"Mathematics", "English", "Science"};
@@ -42,9 +45,7 @@ public class Main {
         System.out.println("5. Exit\n");
     }
 
-    // ---------------------------------------------------------------
-    // Option 1: Add Student
-    // ---------------------------------------------------------------
+
     private static void addStudent() {
         System.out.println("\nADD STUDENT");
         System.out.println("-".repeat(45));
@@ -83,17 +84,35 @@ public class Main {
     }
 
 
+    private static Student findStudentOrRetry() {
+        while (true) {
+            System.out.print("Enter Student ID: ");
+            String studentId = scanner.nextLine();
+            try {
+                return studentManager.findStudent(studentId);
+            } catch (StudentNotFoundException e) {
+                System.out.println("\n✗ ERROR: StudentNotFoundException");
+                System.out.println("  " + e.getMessage());
+                System.out.println("\n  Available student IDs: " + studentManager.listStudentIds());
+
+                System.out.print("\n  Try again? (Y/N): ");
+                if (!scanner.nextLine().equalsIgnoreCase("Y")) {
+                    return null;
+                }
+                System.out.println();
+            }
+        }
+    }
+
     private static void recordGrade() {
         System.out.println("\nRECORD GRADE");
         System.out.println("-".repeat(45));
 
-        System.out.print("Enter Student ID: ");
-        String studentId = scanner.nextLine();
-        Student student = studentManager.findStudent(studentId);
+        Student student = findStudentOrRetry();
         if (student == null) {
-            System.out.println("✗ No student found with ID '" + studentId + "'.");
             return;
         }
+        String studentId = student.getStudentId();
 
         double currentAvg = student.calculateAverageGrade(gradeManager.getGradesForStudent(studentId));
         System.out.println("\nStudent Details:");
@@ -124,9 +143,11 @@ public class Main {
                 ? new ElectiveSubject(names[subjectChoice - 1], codes[subjectChoice - 1])
                 : new CoreSubject(names[subjectChoice - 1], codes[subjectChoice - 1]);
 
-        double gradeValue = readValidGrade();
-
-        Grade grade = new Grade(studentId, subject, gradeValue);
+        Grade grade = createGradeOrRetry(studentId, subject);
+        if (grade == null) {
+            System.out.println("Grade entry cancelled.");
+            return;
+        }
 
         System.out.println("\nGRADE CONFIRMATION");
         System.out.println("-".repeat(45));
@@ -154,14 +175,21 @@ public class Main {
         System.out.println("\n✓ Grade recorded successfully!");
     }
 
-    /** Keeps asking until the user enters a grade Grade will accept (0-100). */
-    private static double readValidGrade() {
+
+    private static Grade createGradeOrRetry(String studentId, Subject subject) {
         while (true) {
             double value = readDouble("Enter grade (0-100): ");
-            if (value >= 0 && value <= 100) {
-                return value;
+            try {
+                return new Grade(studentId, subject, value);
+            } catch (InvalidGradeException e) {
+                System.out.println("\n✗ ERROR: InvalidGradeException");
+                System.out.println("  " + e.getMessage());
+
+                System.out.print("\n  Try again? (Y/N): ");
+                if (!scanner.nextLine().equalsIgnoreCase("Y")) {
+                    return null;
+                }
             }
-            System.out.println("✗ Grade must be between 0 and 100. You entered: " + value);
         }
     }
 
@@ -170,13 +198,11 @@ public class Main {
         System.out.println("\nVIEW GRADE REPORT");
         System.out.println("-".repeat(45));
 
-        System.out.print("Enter Student ID: ");
-        String studentId = scanner.nextLine();
-        Student student = studentManager.findStudent(studentId);
+        Student student = findStudentOrRetry();
         if (student == null) {
-            System.out.println("✗ No student found with ID '" + studentId + "'.");
             return;
         }
+        String studentId = student.getStudentId();
 
         double overall = gradeManager.calculateOverallAverage(studentId);
 
@@ -238,6 +264,15 @@ public class Main {
 
 
     private static void seedData() {
+        try {
+            seedDataUnchecked();
+        } catch (InvalidGradeException e) {
+
+            throw new IllegalStateException("Seed data contains an invalid grade", e);
+        }
+    }
+
+    private static void seedDataUnchecked() throws InvalidGradeException {
         Student alice = new RegularStudent("Alice Johnson", 16, "alice.johnson@school.edu", "+1-555-1001");
         Student bob = new HonorsStudent("Bob Smith", 17, "bob.smith@school.edu", "+1-555-1002");
         Student carol = new RegularStudent("Carol Martinez", 16, "carol.martinez@school.edu", "+1-555-1003");

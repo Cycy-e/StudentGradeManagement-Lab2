@@ -1,5 +1,7 @@
 import java.util.Arrays;
 
+import Exceptions.StudentNotFoundException;
+
 
 public class StudentManager {
 
@@ -19,13 +21,22 @@ public class StudentManager {
         return true;
     }
 
-    public Student findStudent(String studentId) {
+    public Student findStudent(String studentId) throws StudentNotFoundException {
         for (int i = 0; i < studentCount; i++) {
             if (students[i].getStudentId().equalsIgnoreCase(studentId)) {
                 return students[i];
             }
         }
-        return null;
+        throw new StudentNotFoundException(studentId);
+    }
+
+    public String listStudentIds() {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < studentCount; i++) {
+            if (i > 0) sb.append(", ");
+            sb.append(students[i].getStudentId());
+        }
+        return sb.toString();
     }
 
     public void viewAllStudents(GradeManager gradeManager) {
