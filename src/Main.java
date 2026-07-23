@@ -1,3 +1,5 @@
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Scanner;
 
 import Exceptions.InvalidGradeException;
@@ -26,8 +28,9 @@ public class Main {
                 case 2 -> viewStudents();
                 case 3 -> recordGrade();
                 case 4 -> viewGradeReport();
-                case 5 -> running = false;
-                default -> System.out.println("Invalid choice. Please select 1-5.");
+                case 5 -> searchStudents();
+                case 6 -> running = false;
+                default -> System.out.println("Invalid choice. Please select 1-6.");
             }
         }
         System.out.println("\nThank you for using Student Grade Management System!");
@@ -42,7 +45,8 @@ public class Main {
         System.out.println("2. View Students");
         System.out.println("3. Record Grade");
         System.out.println("4. View Grade Report");
-        System.out.println("5. Exit\n");
+        System.out.println("5. Search Students");
+        System.out.println("6. Exit\n");
     }
 
 
@@ -77,7 +81,6 @@ public class Main {
         System.out.println("  Status: " + student.getStatus());
     }
 
-
     private static void viewStudents() {
         System.out.println();
         studentManager.viewAllStudents(gradeManager);
@@ -103,6 +106,7 @@ public class Main {
             }
         }
     }
+
 
     private static void recordGrade() {
         System.out.println("\nRECORD GRADE");
@@ -235,6 +239,68 @@ public class Main {
         System.out.println(student.isPassing(overall)
                 ? "✓ Meeting passing grade requirement (" + (int) student.getPassingGrade() + "%)"
                 : "✗ Below passing grade requirement (" + (int) student.getPassingGrade() + "%)");
+    }
+
+
+    private static void searchStudents() {
+        System.out.println("\nSEARCH STUDENTS");
+        System.out.println("-".repeat(45));
+        System.out.println("Search options:");
+        System.out.println("1. By Student ID");
+        System.out.println("2. By Name (partial match)");
+        System.out.println("3. By Grade Range");
+        System.out.println("4. By Student Type");
+        int option = readInt("Select option (1-4): ");
+
+        List<Student> results = new ArrayList<>();
+
+        switch (option) {
+            case 1 -> {
+                System.out.print("\nEnter Student ID: ");
+                String id = scanner.nextLine();
+                try {
+                    results.add(studentManager.findStudent(id));
+                } catch (StudentNotFoundException e) {
+                    System.out.println("\n✗ ERROR: StudentNotFoundException");
+                    System.out.println("  " + e.getMessage());
+                    return;
+                }
+            }
+            case 2 -> {
+                System.out.print("\nEnter name (partial or full): ");
+                String name = scanner.nextLine();
+                results = studentManager.search(name);
+            }
+            case 3 -> {
+                double min = readDouble("\nEnter minimum grade: ");
+                double max = readDouble("Enter maximum grade: ");
+                results = studentManager.searchByGradeRange(min, max, gradeManager);
+            }
+            case 4 -> {
+                System.out.print("\nEnter student type (Regular/Honors): ");
+                String type = scanner.nextLine();
+                results = studentManager.searchByType(type);
+            }
+            default -> {
+                System.out.println("✗ Invalid option.");
+                return;
+            }
+        }
+
+        displaySearchResults(results);
+    }
+
+    private static void displaySearchResults(List<Student> results) {
+        System.out.println("\nSEARCH RESULTS (" + results.size() + " found)");
+        System.out.println("-".repeat(47));
+        System.out.println("STU ID  | NAME             | TYPE    | AVG");
+        System.out.println("-".repeat(47));
+        for (Student s : results) {
+            double avg = s.calculateAverageGrade(gradeManager.getGradesForStudent(s.getStudentId()));
+            System.out.printf("%-8s| %-17s| %-8s| %.1f%%%n",
+                    s.getStudentId(), s.getName(), s.getStudentType(), avg);
+        }
+        System.out.println("-".repeat(47));
     }
 
 
