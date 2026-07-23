@@ -65,6 +65,15 @@ public class GradeManager {
         return sum / studentGrades.size();
     }
 
+
+    public List<Grade> getAllGrades() {
+        List<Grade> all = new ArrayList<>();
+        for (int i = 0; i < gradeCount; i++) {
+            all.add(grades[i]);
+        }
+        return all;
+    }
+
     public int getGradeCount() {
         return gradeCount;
     }
